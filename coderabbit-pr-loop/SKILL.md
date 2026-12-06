@@ -13,7 +13,7 @@ This skill orchestrates and strictly enforces your existing workflow skills at e
 
 | Phase | Integrated Skill(s) | How It Is Applied |
 | :--- | :--- | :--- |
-| **Phase 1: Issue Triage & Branching** | [`sort-issues`](../sort-issues/SKILL.md) + [`resolve-github-issue`](../resolve-github-issue/SKILL.md) | Inspect issue(s) via `gh issue view`, prioritize queue, checkout `fix/issue-<id>-<slug>` from `dev`, implement fix + tests, and post initial explanatory PR comment. |
+| **Phase 1: Issue Triage & Branching** | [`sort-issues`](../sort-issues/SKILL.md) + [`resolve-github-issue`](../resolve-github-issue/SKILL.md) | Inspect issue(s) via `gh issue view`, prioritize queue, checkout `fix/issue-<id>-<slug>` from `dev`, implement fix + tests, and open a unified PR description via `--body-file`. |
 | **Phase 2: All Git Commits (Round 1 & Round 2..N)** | [`atomic-committing`](../atomic-committing/SKILL.md) + [`commit-frequency-best-practise`](../commit-frequency-best-practise/SKILL.md) | **STRICT RULE: 1 File Per Commit.** Before committing any files, generate an **Atomic Commits Plan** table (`Step | Target File | Commit Message`) and commit each modified file in its own isolated `git add <file> && git commit -m "<type>(<scope>): <desc>"` step. |
 | **Phase 3: CodeRabbit Feedback Triage & Resolution** | [`sort-pr-changes`](../sort-pr-changes/SKILL.md) | Classify every CodeRabbit review thread & nitpick using the **4-Tier Triage Matrix** (Tier 1: Actionable Fix, Tier 2: Nitpick, Tier 3: Clarification/False Positive, Tier 4: Out-of-Scope), track 7-character commit SHAs in `implementation_plan.md`, run local CI gate, reply to threads with exact commit SHAs, and generate plain-language `walkthrough.md`. |
 | **Phase 4: Optional Deep Self-Audit** | [`review-pull-request`](../review-pull-request/SKILL.md) | Can be invoked when a standalone multi-dimension audit is requested prior to human handoff. |
@@ -23,6 +23,10 @@ This skill orchestrates and strictly enforces your existing workflow skills at e
 ## End-to-End Autonomous Loop
 
 ### Round 1 — Issue to Draft PR (`sort-issues` + `resolve-github-issue` + `atomic-committing`)
+
+0. **Read Repository Contributing Guide & PR Template**:
+   - Check for and read `CONTRIBUTING.md` (and `.github/CONTRIBUTING.md` or `docs/CONTRIBUTING.md` if present) and `.github/pull_request_template.md` (or `.github/PULL_REQUEST_TEMPLATE/`).
+   - Follow the repository's documented conventions for commit messages, local CI/test commands, PR titles, and PR body structure as the **primary source of truth** (only fall back to generic defaults when the repo defines none).
 
 1. **Sync Base Branch (`dev`)**:
    ```bash
@@ -51,11 +55,12 @@ This skill orchestrates and strictly enforces your existing workflow skills at e
      git commit -m "fix(<scope>): <concise description>"
      ```
 6. **Push & Open Draft PR Against `dev` (`resolve-github-issue`)**:
-   ```bash
-   git push -u origin fix/issue-<ISSUE_NUMBER>-<slug>
-   gh pr create --draft --base dev --title "fix(<scope>): <title>" --body "Resolves #<ISSUE_NUMBER>"
-   ```
-   - Immediately add the initial explanatory reviewer comment (`gh pr comment <PR_NUMBER> --body "..."`) summarizing the issue context and technical approach, and include `@coderabbitai review` if auto-review hasn't started.
+   - Write the full PR description following `.github/pull_request_template.md` and `CONTRIBUTING.md` (or `Resolves #<ISSUE_NUMBER>`, issue context, technical approach, and verification summary if no template exists) to a temporary Markdown file and pass `--body-file` (never pass multiline Markdown inline with `--body "..."`, which truncates on Windows PowerShell, and never split the summary into a separate `gh pr comment`):
+     ```bash
+     git push -u origin fix/issue-<ISSUE_NUMBER>-<slug>
+     gh pr create --draft --base dev --title "fix(<scope>): <title>" --body-file <path_to_pr_body.md>
+     ```
+   - Only if `@coderabbitai review` has not auto-started, post a single-line trigger comment (`gh pr comment <PR_NUMBER> --body "@coderabbitai review"`).
 
 ---
 
