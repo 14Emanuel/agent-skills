@@ -27,13 +27,14 @@ Use this skill when the user asks to "resolve an issue", "fix issue #123", or pr
 4. **Implementation & Testing**
    - Formulate an implementation plan based on the issue requirements.
    - Modify the codebase to resolve the issue.
-   - Run the repository's documented test, lint, and verification commands (from `CONTRIBUTING.md` or project config).
+   - Run the repository's documented test, lint, and verification commands (from `CONTRIBUTING.md`, `.github/workflows/*.yml`, `mise.toml`, `Makefile`, or `sort-pr-changes/references/local-ci-verification.md`).
    - **Crucial**: Make isolated, atomic commits (e.g., following `atomic-committing` best practices and the repo's commit message conventions).
 
-5. **Pull Request Creation**
-   - Push the branch to the remote repository: `git push -u origin <branch_name>`
+5. **Pull Request Creation & Push Verification**
+   - Resolve `<push_remote>` from `git remote -v` (use `fork` for fork-based workflows where `origin` is upstream, otherwise `origin`), and push the branch: `git push -u <push_remote> <branch_name>`
    - Format the PR title and full PR description according to `.github/pull_request_template.md` and `CONTRIBUTING.md` first (only fall back to a generic `Resolves #<issue_id>` + Summary/Technical Approach layout if the repository has no PR template or contributing guide).
    - Write the full PR description to a temporary Markdown file (e.g., `pr_body.md` in your artifact/scratch directory) and open the Pull Request using `gh pr create --body-file <path_to_pr_body.md>` (or the appropriate MCP tool).
+   - **Mandatory Post-Push Verification**: Confirm `git rev-parse HEAD` matches `gh pr view <PR_NUMBER> --json commits --jq '.commits[-1].oid'` and `git status -sb` shows no unpushed commits.
    - **Important**:
      - Put the **entire** PR description (issue link like `Closes #<issue_id>` / `Resolves #<issue_id>`, summary, key changes, and verification evidence) **directly in the PR body** so GitHub renders one unified PR description instead of splitting it into a bare `Resolves #...` box and a separate comment.
      - **Never pass multiline Markdown inline with `--body "..."`** on Windows PowerShell (it can truncate at newlines or unescaped characters). Always use `--body-file` for `gh pr create` and `gh pr comment`.
