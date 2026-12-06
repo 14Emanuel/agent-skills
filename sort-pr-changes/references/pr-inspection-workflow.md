@@ -2,12 +2,17 @@
 
 Detailed GitHub CLI commands for base branch sync, post-push change extraction, comment replies, and thread resolution.
 
-## 1. Base Branch Sync & Merge Conflict Audit
+## 1. Base Branch Sync, Remote Resolution & Conflict Audit
 
-Before reading feedback, verify branch sync with target (`main`/`dev`):
+Before reading feedback, verify branch sync with target (`main`/`dev`) and resolve the PR's push remote:
 ```bash
 git fetch origin
 git log HEAD..origin/main --oneline
+
+# Resolve upstream {owner}/{repo} and PR head remote (handles fork-based PRs)
+gh pr view <PR_NUMBER> --json url,baseRefName,headRefName,headRepositoryOwner
+git remote -v
+git rev-parse --abbrev-ref --symbolic-full-name @{u}
 ```
 If conflicts exist, rebase or merge target branch locally first.
 
@@ -45,9 +50,14 @@ mutation {
 }'
 ```
 
-## 4. Production Push Protocol
+## 4. Remote Push & SHA Verification Protocol
 
-Once local CI passes with zero errors:
+Once local CI passes with zero errors, push to the resolved PR head remote (`<push_remote>` from `@{u}` or matching `headRepositoryOwner`, e.g., `fork` or `origin`):
 ```bash
-git push origin <branch_name>
+git push <push_remote> <branch_name>
+
+# Mandatory post-push verification: local HEAD must match GitHub PR head commit
+git rev-parse HEAD
+gh pr view <PR_NUMBER> --json commits --jq '.commits[-1].oid'
+git status -sb
 ```
