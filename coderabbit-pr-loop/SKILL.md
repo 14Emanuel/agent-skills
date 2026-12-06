@@ -41,12 +41,9 @@ This skill orchestrates and strictly enforces your existing workflow skills at e
    ```bash
    git checkout -b fix/issue-<ISSUE_NUMBER>-<slug>
    ```
-4. **Implement & Run Local CI Gate**:
+4. **Implement & Run Local CI Gate (Repo-Adaptive)**:
    - Implement the code changes and unit tests.
-   - Run local CI verification (zero errors allowed before committing/pushing):
-     ```bash
-     npm run format:check && npm run lint && npm run typecheck && npm run test:ci
-     ```
+   - Run the repository's actual local CI verification from `CONTRIBUTING.md`, `.github/workflows/*.yml`, `mise.toml`, or `Makefile` (see `sort-pr-changes/references/local-ci-verification.md` for language fallbacks; zero errors allowed before committing/pushing).
 5. **Present Atomic Commits Plan & Commit One File Per Commit (`atomic-committing`)**:
    - Output the **Atomic Commits Plan** table mapping each modified file to its conventional commit message.
    - Stage and commit **one file at a time**:
@@ -55,10 +52,13 @@ This skill orchestrates and strictly enforces your existing workflow skills at e
      git commit -m "fix(<scope>): <concise description>"
      ```
 6. **Push & Open Draft PR Against `dev` (`resolve-github-issue`)**:
+   - Resolve `<push_remote>` from `git remote -v` (use `fork` for fork-based workflows where `origin` is upstream, otherwise `origin`).
    - Write the full PR description following `.github/pull_request_template.md` and `CONTRIBUTING.md` (or `Resolves #<ISSUE_NUMBER>`, issue context, technical approach, and verification summary if no template exists) to a temporary Markdown file and pass `--body-file` (never pass multiline Markdown inline with `--body "..."`, which truncates on Windows PowerShell, and never split the summary into a separate `gh pr comment`):
      ```bash
-     git push -u origin fix/issue-<ISSUE_NUMBER>-<slug>
+     git push -u <push_remote> fix/issue-<ISSUE_NUMBER>-<slug>
      gh pr create --draft --base dev --title "fix(<scope>): <title>" --body-file <path_to_pr_body.md>
+     git rev-parse HEAD
+     gh pr view --json commits --jq '.commits[-1].oid'
      ```
    - Only if `@coderabbitai review` has not auto-started, post a single-line trigger comment (`gh pr comment <PR_NUMBER> --body "@coderabbitai review"`).
 
@@ -95,15 +95,15 @@ When `cr-loop.mjs wait` wakes the agent up with `waitStatus: "REVIEW_READY"`:
    - Record each 7-character commit SHA in the checklist (`Commit SHA: a1b2c3d`).
 
 3. **Run Local CI Verification Gate (`sort-pr-changes/references/local-ci-verification.md`)**:
-   ```bash
-   npm run format:check && npm run lint && npm run typecheck && npm run test:ci
-   ```
+   - Run the repository's actual build, lint, and test commands (from `CONTRIBUTING.md`, `.github/workflows/*.yml`, `mise.toml`, `Makefile`, or language fallback).
    - Zero failing tests or lint errors permitted before pushing.
 
-4. **Push & Reply to Every Thread via `cr-loop.mjs reply`**:
-   - Push the atomic commits:
+4. **Push, Verify SHA & Reply to Every Thread via `cr-loop.mjs reply`**:
+   - Resolve `<push_remote>` (`@{u}` or matching `headRepositoryOwner` in `git remote -v`, e.g. `fork` or `origin`), push the atomic commits, and confirm GitHub PR `HEAD` matches local `HEAD`:
      ```bash
-     git push origin <branch_name>
+     git push <push_remote> <branch_name>
+     git rev-parse HEAD
+     gh pr view <PR_NUMBER> --json commits --jq '.commits[-1].oid'
      ```
    - Reply to each CodeRabbit review thread citing the exact 7-character atomic commit SHA (and resolve fixed threads):
      ```bash
