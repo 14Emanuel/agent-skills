@@ -35,21 +35,22 @@ For each issue `'x'`:
    ```
 2. **Implementation & Tests**:
    - Apply code changes to satisfy the issue requirements.
-   - Run local test suite and linter checks to ensure no regressions.
+   - Run the repository's actual test, build, and lint checks (from `CONTRIBUTING.md`, `.github/workflows/*.yml`, `mise.toml`, `Makefile`, or `sort-pr-changes/references/local-ci-verification.md`) to ensure no regressions.
 3. **Atomic Commits**:
    - Stage and commit changes atomically:
      ```powershell
      git commit -m "fix(<scope>): resolve issue #<issue_number> description"
      ```
-4. **Push & Pull Request**:
-   - Push branch to remote:
+4. **Push, Pull Request & SHA Verification**:
+   - Resolve `<push_remote>` from `git remote -v` (use `fork` for fork-based workflows where `origin` is upstream, otherwise `origin`) and push the branch:
      ```powershell
-     git push -u origin fix/issue-<issue_number>-<slug>
+     git push -u <push_remote> fix/issue-<issue_number>-<slug>
      ```
    - Write the full PR description following `.github/pull_request_template.md` and `CONTRIBUTING.md` (falling back to `Resolves #<issue_number>`, issue context, what the PR solves, and technical summary if no template exists) to a temporary Markdown file (e.g., `pr_body.md` in scratch) and create the PR using `--body-file` so the description is unified in one box and never truncated by PowerShell multiline quoting:
      ```powershell
      gh pr create --title "<type>(<scope>): <short description>" --body-file <path_to_pr_body.md>
      ```
+   - **Mandatory Post-Push Verification**: Confirm `git rev-parse HEAD` matches `gh pr view --json commits --jq '.commits[-1].oid'` and `git status -sb` shows no unpushed commits.
    - Do **not** split `Resolves #<issue_number>` / `Closes #<issue_number>` and the summary across `gh pr create` and a separate `gh pr comment`, and never pass multiline Markdown inline via `--body "..."`.
 
 ### 3. Verification & Checklist Update
