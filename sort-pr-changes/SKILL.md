@@ -9,8 +9,9 @@ Automated workflow for identifying post-push PR review changes via GitHub CLI, p
 
 ## Core Workflow Steps
 
-1. **Conflict & Sync Audit**
-   - Fetch remote changes (`git fetch origin`) and verify mergeability against the target branch (`main`/`dev`).
+1. **Conflict, Remote & Sync Audit**
+   - Fetch remote changes (`git fetch origin`) and verify mergeability against the PR's target branch (`baseRefName`, e.g. `main`/`dev`).
+   - Resolve the PR's upstream `{owner}/{repo}` from `gh pr view <PR_NUMBER> --json url` and the branch's push remote (`@{u}` or the remote matching `headRepositoryOwner` in `git remote -v`, e.g. `fork` vs `origin`).
    - Rebase or resolve base branch conflicts before starting PR fixes.
 
 2. **Post-Push Review Change Inspection (`gh pr` & `gh api`)**
@@ -34,14 +35,15 @@ Automated workflow for identifying post-push PR review changes via GitHub CLI, p
    - For complex tasks: Dispatch parallel `self` subagents while tracking progress on the master checklist.
    - Iteratively check off tasks and log 7-character commit SHAs in the tasklist.
 
-6. **Local CI Verification Gate (`dam-local-ci`)**
-   - Run complete local test suite (`pytest`, `manage.py test`, `flake8`, `isort`, `bandit`).
+6. **Local CI Verification Gate (Repo-Adaptive)**
+   - Inspect `.github/workflows/*.yml`, `mise.toml`, `Makefile`, `go.mod`, `package.json`, or `pyproject.toml` to run the repository's actual build, lint, and test commands (see `references/local-ci-verification.md`).
    - Stop and resolve any failures locally. Zero failing tests allowed before pushing.
 
-7. **Production Push & Thread Resolution**
-   - Push verified atomic commits to remote/production branch:
-     `git push origin <branch_name>`
-   - Reply to and resolve inline PR review threads via `gh api` citing exact commit SHAs.
+7. **Remote Push, SHA Verification & Thread Resolution**
+   - Push verified atomic commits to the resolved PR head remote (e.g., `fork` for fork-based PRs, or `origin`):
+     `git push <push_remote> <branch_name>`
+   - **Mandatory Post-Push Verification**: Confirm local `git rev-parse HEAD` matches `gh pr view <PR_NUMBER> --json commits --jq '.commits[-1].oid'` and `git status -sb` shows no unpushed commits.
+   - Reply to and resolve inline PR review threads via `gh api` (or `gh pr comment` for PR-level reviews) citing exact commit SHAs.
 
 8. **Plain-Language Walkthrough Artifact**
    - Generate `walkthrough.md` summarizing what the reviewers requested in clear, human-understandable terms, followed by the commit resolution table, test results, and push status.
