@@ -12,29 +12,35 @@ Use this skill when the user asks to "resolve an issue", "fix issue #123", or pr
 
 ## Workflow Instructions
 
-1. **Understand the Issue**
+1. **Read Repository Contributing Guidelines & PR Templates**
+   - Before branching, committing, or opening a PR, check for and read `CONTRIBUTING.md` (as well as `.github/CONTRIBUTING.md` or `docs/CONTRIBUTING.md` if present) and `.github/pull_request_template.md` (or `.github/PULL_REQUEST_TEMPLATE/`).
+   - Treat the repository's documented conventions (branch naming, commit message format, PR title format, PR body sections/template, local CI/test commands, and formatting rules such as avoiding `- [ ]` checkboxes if specified) as the **primary source of truth** over generic defaults in this skill.
+
+2. **Understand the Issue**
    - Gather context about the issue. Use MCP tools from `github-issues` (if available) or the standard `gh` CLI to read the issue title, body, and comments.
    - Example command: `gh issue view <issue_id> --json title,body,comments`
 
-2. **Branching Strategy**
-   - Checkout a new branch from `main` or the primary branch. Name it based on the issue number and a brief title.
+3. **Branching Strategy**
+   - Checkout a new branch from `main` or the primary branch. Follow the repo's branch naming convention if documented in `CONTRIBUTING.md`; otherwise name it based on the issue number and a brief title.
    - Command: `git checkout -b fix/issue-<issue_id>-<short_description>`
 
-3. **Implementation & Testing**
+4. **Implementation & Testing**
    - Formulate an implementation plan based on the issue requirements.
    - Modify the codebase to resolve the issue.
-   - Make sure to test your changes using the project's build or test commands.
-   - **Crucial**: Make isolated, atomic commits (e.g., following `atomic-committing` best practices).
+   - Run the repository's documented test, lint, and verification commands (from `CONTRIBUTING.md` or project config).
+   - **Crucial**: Make isolated, atomic commits (e.g., following `atomic-committing` best practices and the repo's commit message conventions).
 
-4. **Pull Request Creation**
+5. **Pull Request Creation**
    - Push the branch to the remote repository: `git push -u origin <branch_name>`
-   - Open a Pull Request using `gh pr create` or the appropriate MCP tool.
-   - **Important**: The PR body MUST contain the exact text `Resolves #<issue_id>` or `Fixes #<issue_id>` so GitHub automatically links the PR to the issue and closes it upon merge.
+   - Format the PR title and full PR description according to `.github/pull_request_template.md` and `CONTRIBUTING.md` first (only fall back to a generic `Resolves #<issue_id>` + Summary/Technical Approach layout if the repository has no PR template or contributing guide).
+   - Write the full PR description to a temporary Markdown file (e.g., `pr_body.md` in your artifact/scratch directory) and open the Pull Request using `gh pr create --body-file <path_to_pr_body.md>` (or the appropriate MCP tool).
+   - **Important**:
+     - Put the **entire** PR description (issue link like `Closes #<issue_id>` / `Resolves #<issue_id>`, summary, key changes, and verification evidence) **directly in the PR body** so GitHub renders one unified PR description instead of splitting it into a bare `Resolves #...` box and a separate comment.
+     - **Never pass multiline Markdown inline with `--body "..."`** on Windows PowerShell (it can truncate at newlines or unescaped characters). Always use `--body-file` for `gh pr create` and `gh pr comment`.
 
-5. **Initial Reviewer Comment**
-   - Immediately after creating the PR, add a comment to the PR (using `gh pr comment <url> --body "..."` or MCP tools).
-   - This comment MUST clearly explain the context of the issue, what the PR solves, and a summary of the technical approach so that the reviewer can easily understand the work.
+6. **Follow-Up Reviewer Comments (Only When Needed)**
+   - Only post a separate `gh pr comment` if an additional follow-up note is needed after creation, and always pass `--body-file` for any multiline comment.
 
-6. **Final Review**
+7. **Final Review**
    - Provide the user with the link to the opened Pull Request.
    - Summarize what was changed and ask the user if they'd like to review it locally.
