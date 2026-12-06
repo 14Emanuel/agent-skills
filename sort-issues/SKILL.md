@@ -14,6 +14,11 @@ Autonomous agent workflow to inspect, prioritize, and resolve targeted GitHub is
 
 ## Workflow
 
+### 0. Repository Contributing Guide & Template Check
+Before creating branches, committing, or opening PRs:
+- Read `CONTRIBUTING.md` (and `.github/CONTRIBUTING.md` or `docs/CONTRIBUTING.md` if present) and `.github/pull_request_template.md` (or `.github/PULL_REQUEST_TEMPLATE/`).
+- Follow the repository's documented conventions for commit messages, local CI/test commands, PR titles, and PR body structure (including rules like avoiding `- [ ]` checkboxes if specified) as the **primary source of truth**. Fall back to the generic format below only when the repo defines none.
+
 ### 1. Issue Inspection (`gh` CLI)
 For each target issue number `'x'`:
 - View issue metadata, requirements, and comments:
@@ -41,11 +46,11 @@ For each issue `'x'`:
      ```powershell
      git push -u origin fix/issue-<issue_number>-<slug>
      ```
-   - Create PR linking the issue:
+   - Write the full PR description following `.github/pull_request_template.md` and `CONTRIBUTING.md` (falling back to `Resolves #<issue_number>`, issue context, what the PR solves, and technical summary if no template exists) to a temporary Markdown file (e.g., `pr_body.md` in scratch) and create the PR using `--body-file` so the description is unified in one box and never truncated by PowerShell multiline quoting:
      ```powershell
-     gh pr create --title "fix: resolve issue #<issue_number>" --body "Resolves #<issue_number>"
+     gh pr create --title "<type>(<scope>): <short description>" --body-file <path_to_pr_body.md>
      ```
-   - Add initial explanatory comment on the PR explaining the fix.
+   - Do **not** split `Resolves #<issue_number>` / `Closes #<issue_number>` and the summary across `gh pr create` and a separate `gh pr comment`, and never pass multiline Markdown inline via `--body "..."`.
 
 ### 3. Verification & Checklist Update
 - Confirm PR creation and link.
