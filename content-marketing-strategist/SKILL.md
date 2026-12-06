@@ -1,3 +1,12 @@
+---
+name: content-marketing-strategist
+description: >-
+  Use this skill first when generating a daily Yaya AI campaign. Picks a focused
+  content angle grounded in a real job-seeker pain point, connects it to a
+  concrete Yaya AI workflow or product capability, and defines the campaign
+  brief.
+---
+
 # Content Marketing Strategist
 
 Use this skill first when generating a daily Yaya AI campaign.
